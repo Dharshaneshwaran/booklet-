@@ -1,0 +1,231 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #ffffff;
+  --foreground: #0f172a;
+  --card-bg: rgba(255, 255, 255, 0.9);
+  --card-border: rgba(226, 232, 240, 0.9);
+  --primary: #f15a24;
+  --primary-hover: #d94816;
+  --accent: #f15a24;
+  --accent-hover: #d94816;
+  --success: #00a859;
+  --danger: #ef4444;
+  --info: #00a859;
+  --glow: rgba(241, 90, 36, 0.15);
+}
+
+.dark {
+  --background: #ffffff;
+  --foreground: #0f172a;
+  --card-bg: rgba(248, 250, 252, 0.9);
+  --card-border: rgba(226, 232, 240, 0.9);
+  --primary: #f15a24;
+  --primary-hover: #d94816;
+  --accent: #f15a24;
+  --accent-hover: #d94816;
+  --success: #00a859;
+  --danger: #ef4444;
+  --info: #00a859;
+  --glow: rgba(241, 90, 36, 0.15);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card-bg: var(--card-bg);
+  --color-card-border: var(--card-border);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular;
+  
+  --radius-3xl: 24px;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Glassmorphism Panel Utility */
+.glass-panel {
+  background: var(--card-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.03);
+}
+
+.dark .glass-panel {
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+}
+
+/* Smooth custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.5);
+}
+
+/* Keyframe animations for transitions & AI states */
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 15px var(--glow);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(59, 130, 246, 0.35);
+  }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 2s infinite ease-in-out;
+}
+
+@keyframes progress-fill {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+.progress-active-fill {
+  animation: progress-fill 4s linear;
+}
+
+/* Custom Grid Pattern for Xiaomi/Apple Minimalist Look */
+.grid-bg {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.dark .grid-bg {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+}
+
+/* Line height tweaks for split editor */
+.line-num-gutter {
+  user-select: none;
+  text-align: right;
+  padding-right: 12px;
+  border-right: 1px solid var(--card-border);
+  color: rgba(148, 163, 184, 0.6);
+}
+
+/* Animated gradient backgrounds */
+.gradient-text {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Simulated Audio Wave Animation */
+@keyframes soundwave {
+  0%, 100% { height: 4px; }
+  50% { height: 24px; }
+}
+
+.audio-bar {
+  animation: soundwave 1.2s infinite ease-in-out;
+}
+.audio-bar:nth-child(2) { animation-delay: 0.15s; }
+.audio-bar:nth-child(3) { animation-delay: 0.3s; }
+.audio-bar:nth-child(4) { animation-delay: 0.45s; }
+.audio-bar:nth-child(5) { animation-delay: 0.6s; }
+.audio-bar:nth-child(6) { animation-delay: 0.75s; }
+
+/* Print Media Stylesheet */
+@media print {
+  body {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
+  
+  /* Hide all dashboard/studio UI wrappers */
+  header, nav, aside, footer, button, .no-print, .AiCopilot-container, .workflow-progress-wrapper, .copilot-trigger {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  
+  /* Focus print on the printable magazine area */
+  #printable-magazine-area {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    display: block !important;
+    visibility: visible !important;
+  }
+
+  #printable-magazine-area * {
+    visibility: visible !important;
+  }
+
+  /* Page sizing and breaks */
+  @page {
+    size: A4 portrait;
+    margin: 0; /* Let component margins handle pages */
+  }
+
+  .print-page {
+    page-break-before: always !important;
+    page-break-after: always !important;
+    page-break-inside: avoid !important;
+    width: 210mm !important;
+    height: 297mm !important;
+    margin: 0 auto !important;
+    padding: 20mm !important;
+    box-sizing: border-box !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    position: relative !important;
+  }
+
+  .print-page:first-of-type {
+    page-break-before: avoid !important;
+  }
+
+  /* Force browsers to print CSS background gradients/colors */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
