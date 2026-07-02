@@ -43,7 +43,7 @@ export default function Navbar({
       {/* Brand logo & title */}
       <div className="flex items-center gap-3 cursor-pointer" onClick={() => { setActiveTab("dashboard"); setCurrentStep(1); }}>
         <img 
-          src="/sns-logo.png" 
+          src="/sns.png" 
           alt="SNS Logo" 
           className="h-9 w-auto object-contain rounded-lg shadow-sm"
         />
@@ -104,17 +104,17 @@ export default function Navbar({
           </button>
         </div>
 
-        {/* User profile */}
+        {/* Environment indicator (no fake user data) */}
         <div className="flex items-center gap-2 border-l border-slate-200/80 dark:border-slate-800/80 pl-3">
-          <div className="w-10 h-10 rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-800 flex items-center justify-center border border-card-border font-bold text-sm text-primary dark:text-primary">
-            SN
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-emerald-500 flex items-center justify-center font-bold text-sm text-white shadow-sm">
+            <span>AI</span>
           </div>
           <div className="hidden lg:flex flex-col text-left">
             <span className="text-xs font-semibold leading-none text-slate-900 dark:text-slate-100">
-              SNS Member
+              SNS Studio
             </span>
             <span className="text-[10px] text-slate-400 font-medium">
-              Premium tier
+              Connected to Neon
             </span>
           </div>
         </div>

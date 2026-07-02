@@ -22,36 +22,11 @@ interface UploadedFile {
 
 interface Step1UploadProps {
   onAnalysisComplete: (articleText: string, articleTitle: string, images: string[]) => void;
+  projectName?: string;
 }
 
-export default function Step1Upload({ onAnalysisComplete }: Step1UploadProps) {
-  const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([
-    {
-      name: "quantum_computing_consensus.txt",
-      size: "12 KB",
-      type: "article",
-      content: `Post-Quantum Consensus Frameworks
-
-Abstract
-This paper proposes a novel framework for assessing the impact of quantum computing paradigms on distributed consensus mechanisms. We explore how quantum supremacy could compromise current cryptography, and propose a lattice-based alternative that remains computationally hard for both classical and quantum adversaries. Experimental results demonstrate a 40% reduction in key size compared to traditional post-quantum schemes.
-
-Introduction
-Distributed ledgers and blockchain systems rely heavily on public-key cryptography to secure transactions and enforce state updates. Most widely deployed systems use elliptic curve cryptography (ECDSA) or RSA. However, Shor's algorithm running on a sufficiently large quantum computer can solve the discrete logarithm problem and prime factorization in polynomial time. This represents an existential threat to security infrastructure. 
-
-Grammar Mistakes and Style Inefficiencies:
-To resolve this, we needs to study post-quantum algorithms. Many experts believes that lattice-based cryptography are the most promising candidate. There is a lot of research on this, but it is not implemented very well in distributed nodes. The performance of this systems is usually slow. We should make it faster. Also, we will explain the math. In this paper, we show how decentralized networks can adapt. It is a very complicated topic, but we try to simplify it.
-
-References:
-1. Shor, P. W. (1994). Algorithms for quantum computation.
-2. Ajtai, M. (1996). Generating hard instances of lattice problems.`
-    },
-    {
-      name: "quantum_lattice_mesh.png",
-      size: "4 KB",
-      type: "image",
-      content: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='800' height='500' viewBox='0 0 800 500'><defs><linearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%231e3a8a'/><stop offset='50%' stop-color='%230f172a'/><stop offset='100%' stop-color='%233b82f6'/></linearGradient></defs><rect width='800' height='500' fill='url(%23g)'/><circle cx='400' cy='250' r='120' fill='none' stroke='%23f97316' stroke-width='4' opacity='0.7'/><line x1='100' y1='100' x2='700' y2='400' stroke='%23475569' stroke-width='2' stroke-dasharray='5,5'/><line x1='100' y1='400' x2='700' y2='100' stroke='%23475569' stroke-width='2' stroke-dasharray='5,5'/><circle cx='400' cy='250' r='10' fill='%23f97316'/><circle cx='280' cy='150' r='8' fill='%2360a5fa'/><circle cx='520' cy='350' r='8' fill='%2360a5fa'/><text x='400' y='50' fill='%23ffffff' font-family='sans-serif' font-size='22' font-weight='bold' text-anchor='middle'>QUANTUM LATTICE SCHEMATIC</text></svg>"
-    }
-  ]);
+export default function Step1Upload({ onAnalysisComplete, projectName }: Step1UploadProps) {
+  const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisLogs, setAnalysisLogs] = useState<string[]>([]);
@@ -67,7 +42,7 @@ References:
     "Scanning auxiliary reference files (detected 1 layout diagram)...",
     "Analyzing document readability index (Gunning Fog: 14.2)...",
     "Generating Smart Corrections & Writing Insight Matrices...",
-    "Pre-calculating Xiaomi Cover Generator style hooks...",
+    "Pre-calculating Cover Studio style hooks...",
     "Compilation successful. Forwarding to Writing Studio..."
   ];
 
@@ -172,8 +147,12 @@ References:
           setIsAnalyzing(false);
           // Find article content
           const mainArticle = uploadedFiles.find(f => f.type === "article");
-          const text = manualText.trim() || mainArticle?.content || "No text uploaded. Please paste or upload article text.";
-          const title = mainArticle?.name.replace(/\.[^/.]+$/, "").replace(/_/g, " ") || text.split("\n").find(Boolean)?.slice(0, 80) || "Untitled Document";
+          const text = manualText.trim() || mainArticle?.content || "";
+          const title =
+            mainArticle?.name.replace(/\.[^/.]+$/, "").replace(/_/g, " ") ||
+            text.split("\n").find(Boolean)?.slice(0, 80) ||
+            projectName ||
+            "Untitled Document";
           
           // Gather uploaded image contents (base64 DataURLs)
           const images = uploadedFiles

@@ -1,13 +1,44 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// Prisma schema for SNS AI Article Studio.
+// A Project captures the full workflow state (upload -> editor -> review ->
+// cover -> preview -> export) for a single article as one row.
 
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id             String   @id @default(cuid())
+  name           String
+  articleTitle   String   @default("")
+  articleText    String   @default("") @db.Text
+  images         Json     @default("[]") // array of base64 data URLs
+  coverData      Json?    // CoverData object from Step4
+  layout         Json?    // AI-generated magazine layout (LayoutDoc)
+  currentStep    Int      @default(1)    // 1..6
+  currentStage   Int      @default(1)    // 1..7
+  wordCount      Int      @default(0)
+  sizeKb         Float    @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([updatedAt])
+}
+
+// Reusable starter content shown in the sidebar under "Presets & Templates".
+// Owned by admins; users copy them into new projects.
+model Template {
+  id          String   @id @default(cuid())
+  title       String
+  description String   @default("")
+  body        String   @default("") @db.Text
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([sortOrder])
 }

@@ -59,28 +59,18 @@ export default function Step6Export({
   onBackToPreview
 }: Step6ExportProps) {
   const [copiedLink, setCopiedLink] = useState(false);
-  const [ipfsPublished, setIpfsPublished] = useState(false);
-  const [isPublishing, setIsPublishing] = useState(false);
 
-  // Statistics calculation
-  const wordCount = articleText.split(/\s+/).filter(Boolean).length || 385;
-  const charCount = articleText.length || 2300;
-  const pageCount = coverData ? Math.max(2, Math.ceil(wordCount / 280) + 1) : Math.max(1, Math.ceil(wordCount / 280));
-  const imageCount = uploadedImages.length || (coverData?.customImage ? 1 : 0);
+  // Statistics calculation — no fake defaults, purely derived from real inputs
+  const wordCount = articleText.split(/\s+/).filter(Boolean).length;
+  const charCount = articleText.length;
+  const pageCount = coverData ? Math.max(2, Math.ceil(Math.max(1, wordCount) / 280) + 1) : Math.max(1, Math.ceil(Math.max(1, wordCount) / 280));
+  const imageCount = uploadedImages.length + (coverData?.customImage ? 1 : 0);
   const fileSizeKb = ((charCount + (coverData ? JSON.stringify(coverData).length : 0)) / 1024).toFixed(1);
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(window.location.href);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
-  };
-
-  const handlePublishToWeb = () => {
-    setIsPublishing(true);
-    setTimeout(() => {
-      setIsPublishing(false);
-      setIpfsPublished(true);
-    }, 1500);
   };
 
   const handlePrintPdf = () => {
@@ -405,16 +395,7 @@ export default function Step6Export({
             <span>{copiedLink ? "Link Copied!" : "Copy Share Link"}</span>
           </button>
 
-          <button 
-            onClick={handlePublishToWeb}
-            disabled={isPublishing || ipfsPublished}
-            className="px-5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition-all flex items-center justify-center gap-1.5 disabled:opacity-60"
-          >
-            <Globe className={`w-4 h-4 ${isPublishing ? "animate-spin" : ""}`} />
-            <span>
-              {isPublishing ? "Publishing..." : ipfsPublished ? "Published to Web!" : "Publish Online"}
-            </span>
-          </button>
+
         </div>
 
         {/* Global actions */}

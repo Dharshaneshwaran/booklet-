@@ -14,6 +14,35 @@ import {
   ChevronLeft,
   CheckCircle,
 } from "lucide-react";
+import LayoutRenderer from "./LayoutRenderer";
+import FlipbookViewer from "./FlipbookViewer";
+import { aiApi, type InsightsResult, type LayoutDoc } from "@/lib/api";
+import { useEffect } from "react";
+
+/** Cheap citation formatter — takes a raw reference line and reflows it into
+ *  one of the four common styles. */
+function formatCitation(
+  raw: string,
+  n: number,
+  style: "ieee" | "apa" | "mla" | "chicago",
+): string {
+  const clean = raw.replace(/^\[?\d+[\].)]\s*/, "").trim();
+  switch (style) {
+    case "ieee":
+      return `[${n}] ${clean}`;
+    case "apa": {
+      const yearMatch = clean.match(/\((\d{4})\)/);
+      const year = yearMatch ? yearMatch[1] : "n.d.";
+      return `${clean.replace(/\((\d{4})\)/, "").trim()} (${year}).`;
+    }
+    case "mla":
+      return `${clean}.`;
+    case "chicago":
+      return `${n}. ${clean}.`;
+    default:
+      return clean;
+  }
+}
 
 interface CoverData {
   title?: string;
@@ -43,6 +72,8 @@ interface Step5PreviewProps {
   articleTitle: string;
   coverData: CoverData | null;
   uploadedImages: string[];
+  layout?: LayoutDoc | null;
+  isGeneratingLayout?: boolean;
   onReset: () => void;
   onExportComplete: () => void;
 }
@@ -52,6 +83,8 @@ export default function Step5Preview({
   articleTitle,
   coverData, 
   uploadedImages,
+  layout,
+  isGeneratingLayout,
   onReset, 
   onExportComplete 
 }: Step5PreviewProps) {
@@ -62,25 +95,49 @@ export default function Step5Preview({
   const [slideIndex, setSlideIndex] = useState(0);
   const [showInfographic, setShowInfographic] = useState(false);
 
-  // Computed layout statistics
-  const wordCount = articleText ? articleText.split(/\s+/).filter(Boolean).length : 385;
-  const pageCount = coverData ? Math.max(2, Math.ceil(wordCount / 280) + 1) : Math.max(1, Math.ceil(wordCount / 280));
+  // Live insights from backend — replaces the old hardcoded stats/citations/references.
+  const [insights, setInsights] = useState<InsightsResult | null>(null);
+  useEffect(() => {
+    if (!articleText.trim()) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const r = await aiApi.insights(articleText);
+        if (!cancelled) setInsights(r);
+      } catch {
+        // Non-critical — the preview still renders without insights.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [articleText]);
+
+  const wordCount = insights?.wordCount ?? articleText.split(/\s+/).filter(Boolean).length;
+  const pageCount = layout?.pages.length ?? (coverData ? Math.max(2, Math.ceil(wordCount / 280) + 1) : Math.max(1, Math.ceil(wordCount / 280)));
   const imageCount = uploadedImages.length || (coverData?.customImage ? 1 : 0);
 
-  // Mock research suggestions
-  const suggestedPapers = [
-    { title: "Lattice-Based Cryptography on Distributed Consensus Protocols", authors: "Li, W. et al. (2025)", journal: "IEEE Transactions on Information Forensics" },
-    { title: "Quantum Security Risks in Blockchain and Ledger Infrastructures", authors: "Gomez, M. (2026)", journal: "Journal of Cryptology & Ledger Research" },
-    { title: "Post-Quantum Cryptographic Accelerators for Resource-Constrained Nodes", authors: "Chen, H. (2025)", journal: "ACM Computing Surveys" }
-  ];
-
-  // Mock slides content
-  const slides = [
-    { title: coverData?.title || "Post-Quantum Consensus", subtitle: "SNS AI Article Studio Presentation Deck", body: "A presentation on adapting distributed ledger protocols to resist Shor's cryptographic attacks." },
-    { title: "I. The Quantum Threat", subtitle: "Shor's Algorithm & Discrete Logarithms", body: "Standard public-key schemes like ECDSA and RSA can be broken in polynomial time by large quantum computers. This poses an existential risk to cryptography." },
-    { title: "II. Lattice-Based Cryptography", subtitle: "The Promising Post-Quantum Candidate", body: "Lattice-based algorithms present computationally hard mathematical structures for both classical and quantum adversaries. However, processing overhead must be optimized." },
-    { title: "III. Proposed Consensus Framework", subtitle: "Summary & Conclusions", body: "We demonstrate decentralized grids adapting to lattice ciphers with a 40% reduction in key size, stabilizing throughput fluctuations on smart local edge servers." }
-  ];
+  // Derived slides: use actual paragraphs from the article
+  const slides = (() => {
+    const paras = articleText.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+    return [
+      {
+        title: coverData?.title ?? articleTitle ?? "Untitled",
+        subtitle: coverData?.subtitle ?? insights?.titles[0] ?? "SNS AI Article Studio",
+        body: `By ${coverData?.author ?? "SNS Author"} · ${coverData?.institution ?? "SNS Institutions"}`,
+      },
+      {
+        title: "Overview",
+        subtitle: `${wordCount} words · ${insights?.readingTimeMin ?? Math.max(1, Math.ceil(wordCount / 220))} min read`,
+        body: paras[0] ?? "",
+      },
+      ...paras.slice(1, 4).map((p, i) => ({
+        title: `Section ${i + 1}`,
+        subtitle: `${p.split(/\s+/).length} words`,
+        body: p,
+      })),
+    ];
+  })();
 
   const handleCopyLink = () => {
     navigator.clipboard?.writeText(window.location.href);
@@ -88,18 +145,13 @@ export default function Step5Preview({
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
-  // Render citations based on format selection
+  // Render citations derived from the article's actual reference lines.
   const getCitations = () => {
-    if (citationFormat === "ieee") {
-      return `[1] P. W. Shor, "Algorithms for quantum computation: discrete logarithms and factoring," in Proceedings 35th Annual Symposium on Foundations of Computer Science, IEEE, 1994, pp. 124-134.\n[2] M. Ajtai, "Generating hard instances of lattice problems," in STOC '96, ACM, 1996, pp. 30-39.`;
-    }
-    if (citationFormat === "apa") {
-      return `Shor, P. W. (1994). Algorithms for quantum computation: discrete logarithms and factoring. Proceedings 35th Annual Symposium on Foundations of Computer Science, 124-134. https://doi.org/10.1109/SFCS.1994.365700\nAjtai, M. (1996). Generating hard instances of lattice problems. STOC '96, 30-39.`;
-    }
-    if (citationFormat === "mla") {
-      return `Shor, Peter W. "Algorithms for quantum computation: discrete logarithms and factoring." Proceedings 35th Annual Symposium on Foundations of Computer Science, IEEE, 1994, pp. 124-134.\nAjtai, Miklos. "Generating hard instances of lattice problems." STOC '96, 1996, pp. 30-39.`;
-    }
-    return `Shor, Peter W. 1994. "Algorithms for quantum computation: discrete logarithms and factoring." In Proceedings 35th Annual Symposium on Foundations of Computer Science, 124-134. IEEE.\nAjtai, Miklos. 1996. "Generating hard instances of lattice problems." In STOC '96, 30-39.`;
+    const raw = insights?.citations ?? [];
+    if (raw.length === 0) return "No citations detected in the article.";
+    return raw
+      .map((line, i) => formatCitation(line, i + 1, citationFormat as "ieee" | "apa" | "mla" | "chicago"))
+      .join("\n");
   };
 
   // Split text into paragraphs for dynamic magazine render
@@ -397,11 +449,33 @@ export default function Step5Preview({
         {/* Left Side: Layout Preview Booklet (Stacked Portrait Pages) */}
         <div className="lg:col-span-8 flex flex-col gap-6 items-center">
           
-          {/* Main Printable Booklet Area */}
-          <div id="printable-magazine-area" className="w-full flex flex-col gap-8 items-center">
-            
-            {/* PAGE 1: PORTRAIT COVER PAGE */}
-            {coverData && (
+          {/* Interactive flipbook viewer (visible on screen, hidden in print) */}
+          {layout && (
+            <div className="w-full no-print">
+              <FlipbookViewer
+                layout={layout}
+                images={uploadedImages}
+                isGenerating={isGeneratingLayout}
+                brandTitle={coverData?.title ?? layout.articleTitle}
+              />
+            </div>
+          )}
+
+          {/* Printable stacked pages (hidden from screen when flipbook is shown, but used for print/PDF) */}
+          <div
+            id="printable-magazine-area"
+            className={`w-full flex flex-col gap-8 items-center ${layout ? "hidden print:flex" : ""}`}
+          >
+            {layout && (
+              <LayoutRenderer
+                layout={layout}
+                images={uploadedImages}
+                isGenerating={isGeneratingLayout}
+              />
+            )}
+
+            {/* Legacy heuristic booklet — shown only when no AI layout yet. */}
+            {!layout && coverData && (
               <div 
                 className="print-page w-[210mm] max-w-full aspect-[1/1.414] rounded-2xl flex flex-col justify-between p-12 relative overflow-hidden border border-slate-200 text-white shadow-md bg-slate-950"
               >
@@ -477,6 +551,7 @@ export default function Step5Preview({
             )}
 
             {/* PAGE 2: PORTRAIT CONTENT PAGE (Dynamic text column layout) */}
+            {!layout && (
             <div className="print-page w-[210mm] max-w-full aspect-[1/1.414] bg-white rounded-2xl border border-slate-200 p-12 text-slate-800 shadow-md flex flex-col justify-between font-serif">
               {/* Header bar */}
               <div className="flex items-center justify-between border-b border-slate-200 pb-3 text-slate-400 font-sans text-[9px] uppercase tracking-wider">
@@ -526,8 +601,10 @@ export default function Step5Preview({
                 <span>PAGE 2</span>
               </div>
             </div>
+            )}
 
             {/* PAGE 3: PORTRAIT REFERENCES & ANALYSIS PAGE */}
+            {!layout && (
             <div className="print-page w-[210mm] max-w-full aspect-[1/1.414] bg-white rounded-2xl border border-slate-200 p-12 text-slate-800 shadow-md flex flex-col justify-between font-sans">
               
               {/* Header */}
@@ -555,7 +632,9 @@ export default function Step5Preview({
                     </div>
                     <div className="border border-slate-200 p-3 rounded-xl bg-slate-50/50">
                       <span className="text-[9px] text-slate-400 uppercase font-bold block">Grammar Score</span>
-                      <span className="text-sm font-black text-emerald-600 block mt-0.5">98% (Excellent)</span>
+                      <span className="text-sm font-black text-emerald-600 block mt-0.5">
+                        {insights ? `${insights.grammarScore}%` : "—"}
+                      </span>
                     </div>
                     <div className="border border-slate-200 p-3 rounded-xl bg-slate-50/50">
                       <span className="text-[9px] text-slate-400 uppercase font-bold block">Asset Images</span>
@@ -574,18 +653,26 @@ export default function Step5Preview({
                   </div>
                 </div>
 
-                {/* References */}
+                {/* Detected references from the article */}
                 <div className="space-y-2">
                   <h4 className="text-xs font-bold uppercase tracking-wider" style={{ color: "#f15a24" }}>
-                    AI Recommended References
+                    Detected references
                   </h4>
                   <div className="flex flex-col gap-2">
-                    {suggestedPapers.map((paper, idx) => (
-                      <div key={idx} className="p-3 border border-slate-200/60 rounded-xl bg-slate-50/50 text-[10px] flex flex-col gap-0.5 hover:border-orange-500/20 transition-all">
-                        <span className="font-bold text-slate-800 line-clamp-1">{paper.title}</span>
-                        <span className="text-slate-400">{paper.authors} • <span className="italic">{paper.journal}</span></span>
+                    {(insights?.citations ?? []).length === 0 ? (
+                      <div className="text-[10px] text-slate-400 italic">
+                        No references detected in the article body.
                       </div>
-                    ))}
+                    ) : (
+                      (insights?.citations ?? []).slice(0, 6).map((c, idx) => (
+                        <div
+                          key={idx}
+                          className="p-3 border border-slate-200/60 rounded-xl bg-slate-50/50 text-[10px] font-mono text-slate-700 line-clamp-2"
+                        >
+                          {c}
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
 
@@ -597,6 +684,7 @@ export default function Step5Preview({
                 <span>PAGE 3</span>
               </div>
             </div>
+            )}
 
           </div>
         </div>
@@ -622,11 +710,15 @@ export default function Step5Preview({
               </div>
               <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200">
                 <span className="text-[10px] text-slate-400 uppercase font-semibold block">Grammar score</span>
-                <span className="text-base font-bold text-emerald-500 block mt-1">98% (Excellent)</span>
+                <span className="text-base font-bold text-emerald-500 block mt-1">
+                  {insights ? `${insights.grammarScore}%` : "—"}
+                </span>
               </div>
               <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200">
                 <span className="text-[10px] text-slate-400 uppercase font-semibold block">SEO Quality</span>
-                <span className="text-base font-bold block mt-1" style={{ color: "#f15a24" }}>92/100</span>
+                <span className="text-base font-bold block mt-1" style={{ color: "#f15a24" }}>
+                  {insights ? `${insights.seoScore}/100` : "—"}
+                </span>
               </div>
             </div>
           </div>
@@ -661,20 +753,27 @@ export default function Step5Preview({
             />
           </div>
 
-          {/* AI Research Assistant suggestions */}
+          {/* Article citations panel */}
           <div className="bg-white border border-slate-200 rounded-3xl p-5 flex flex-col gap-4 shadow-sm">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
               <Cpu className="w-4.5 h-4.5" style={{ color: "#00a859" }} />
-              <span>AI Research Assistant References</span>
+              <span>Article citations ({insights?.citations.length ?? 0})</span>
             </h3>
-
-            <div className="flex flex-col gap-2">
-              {suggestedPapers.map((paper, idx) => (
-                <div key={idx} className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-[10px] flex flex-col gap-1 hover:border-orange-500/20 transition-all duration-200">
-                  <span className="font-semibold text-slate-800 line-clamp-1">{paper.title}</span>
-                  <span className="text-slate-400">{paper.authors} • <span className="italic">{paper.journal}</span></span>
+            <div className="flex flex-col gap-2 max-h-72 overflow-y-auto">
+              {(insights?.citations ?? []).length === 0 ? (
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-[10px] text-slate-400 italic">
+                  Add numbered references, DOI links, or bibliography entries to the article to populate this list.
                 </div>
-              ))}
+              ) : (
+                (insights?.citations ?? []).map((c, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-[10px] font-mono text-slate-700"
+                  >
+                    {c}
+                  </div>
+                ))
+              )}
             </div>
           </div>
 
