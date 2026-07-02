@@ -163,7 +163,7 @@ export default function Sidebar({
                       <div className="flex items-center gap-1.5 mt-1 text-[10px] text-slate-400">
                         <span>{relativeTime(project.updatedAt)}</span>
                         <span>•</span>
-                        <span>Step {project.currentStep}/6</span>
+                        <span>Step {project.currentStep}/8</span>
                         {project.wordCount > 0 && (
                           <>
                             <span>•</span>
