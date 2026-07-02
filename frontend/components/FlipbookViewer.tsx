@@ -96,7 +96,7 @@ export default function FlipbookViewer({
     <div
       ref={containerRef}
       tabIndex={0}
-      className="relative w-full rounded-3xl overflow-hidden bg-black text-white outline-none select-none"
+      className="relative w-full rounded-3xl overflow-hidden bg-white text-slate-900 border border-slate-200 shadow-[0_20px_60px_-25px_rgba(15,23,42,0.2)] outline-none select-none"
     >
       {/* Ambient background flourishes */}
       <div className="pointer-events-none absolute inset-0 opacity-40">
@@ -110,16 +110,16 @@ export default function FlipbookViewer({
           <span className="not-italic font-black">Scratch</span>{" "}
           <span className="font-light">Magazine</span>
         </h2>
-        <p className="mt-3 text-sm text-white/70 max-w-2xl mx-auto leading-relaxed">
+        <p className="mt-3 text-sm text-slate-600 max-w-2xl mx-auto leading-relaxed">
           {brandSubtitle}
         </p>
         {isGenerating && (
-          <div className="mt-4 inline-flex items-center gap-2 bg-white/10 text-white text-[11px] font-bold px-3 py-1.5 rounded-full border border-white/20">
+          <div className="mt-4 inline-flex items-center gap-2 bg-slate-100 text-slate-700 text-[11px] font-bold px-3 py-1.5 rounded-full border border-slate-200">
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
             <span>AI is arranging your layout…</span>
           </div>
         )}
-        <div className="mt-4 inline-flex items-center gap-2 text-[10px] uppercase tracking-widest font-bold text-white/50">
+        <div className="mt-4 inline-flex items-center gap-2 text-[10px] uppercase tracking-widest font-bold text-slate-500">
           <Sparkles className="w-3 h-3 text-orange-400" />
           <span>AI Layout · {layout.generatedBy || "auto"} · {totalPages} pages</span>
         </div>
@@ -172,13 +172,13 @@ export default function FlipbookViewer({
 
             {/* Book chassis */}
             <div
-              className={`relative bg-neutral-800 rounded-lg shadow-[0_25px_80px_-20px_rgba(0,0,0,0.7)] p-3 md:p-4 flex justify-center gap-0 book-flip-${flipping}`}
+              className={`relative bg-transparent rounded-lg shadow-none p-3 md:p-4 flex justify-center gap-0 book-flip-${flipping}`}
               style={{ perspective: 2200 }}
             >
               {/* Left page (spread) */}
               <div className="w-1/2 aspect-[1/1.414] bg-white rounded-l-md overflow-hidden relative border-r border-black/10">
                 {spread === 0 ? (
-                  <div className="w-full h-full bg-neutral-900" />
+                  <div className="w-full h-full bg-white" />
                 ) : leftIndex !== null ? (
                   <MagazinePage
                     page={pages[leftIndex]}
@@ -209,7 +209,7 @@ export default function FlipbookViewer({
                     forceSingleColumn
                   />
                 ) : (
-                  <div className="w-full h-full bg-neutral-900" />
+                  <div className="w-full h-full bg-white" />
                 )}
                 <div className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-black/20 to-transparent" />
               </div>
@@ -223,7 +223,7 @@ export default function FlipbookViewer({
             </div>
 
             {/* Bottom control bar: first/last + progress + kebab */}
-            <div className="mt-3 flex items-center gap-3 text-white/80 text-[11px]">
+            <div className="mt-3 flex items-center gap-3 text-slate-600 text-[11px]">
               <button
                 onClick={first}
                 disabled={spread === 0}
@@ -235,9 +235,9 @@ export default function FlipbookViewer({
               <span className="font-mono min-w-[64px]">{visibleLabel}</span>
 
               {/* Progress track */}
-              <div className="flex-1 h-[3px] bg-white/15 rounded-full relative">
+              <div className="flex-1 h-[3px] bg-slate-200 rounded-full relative">
                 <div
-                  className="absolute inset-y-0 left-0 bg-white rounded-full"
+                  className="absolute inset-y-0 left-0 bg-slate-900 rounded-full"
                   style={{ width: `${progressPct}%` }}
                 />
                 <button
@@ -256,7 +256,7 @@ export default function FlipbookViewer({
                     window.addEventListener("mouseup", onUp);
                   }}
                   aria-label="Scrub"
-                  className="absolute top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-white shadow"
+                  className="absolute top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-slate-900 shadow"
                   style={{ left: `calc(${progressPct}% - 6px)` }}
                 />
               </div>
@@ -271,7 +271,7 @@ export default function FlipbookViewer({
               </button>
               <button
                 aria-label="More"
-                className="w-7 h-7 rounded-full hover:bg-white/10 flex items-center justify-center"
+                className="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center"
               >
                 <MoreHorizontal className="w-4 h-4" />
               </button>

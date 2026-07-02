@@ -8,6 +8,7 @@ import Step1Upload from "@/components/Step1Upload";
 import Step2Editor from "@/components/Step2Editor";
 import Step3Insights from "@/components/Step3Insights";
 import Step4CoverGenerator from "@/components/Step4CoverGenerator";
+import Step5Editing from "@/components/Step5Editing";
 import Step5Preview from "@/components/Step5Preview";
 import Step6Export from "@/components/Step6Export";
 import AiCopilot from "@/components/AiCopilot";
@@ -21,15 +22,16 @@ import {
   type ProjectSummary,
 } from "@/lib/api";
 
-type AppTab = "dashboard" | "editor" | "review" | "cover" | "preview" | "export";
+type AppTab = "dashboard" | "editor" | "review" | "cover" | "editing" | "preview" | "export";
 
 const tabState: Record<AppTab, { step: number; stage: number }> = {
   dashboard: { step: 1, stage: 1 },
   editor:    { step: 2, stage: 3 },
   review:    { step: 3, stage: 4 },
   cover:     { step: 4, stage: 5 },
-  preview:   { step: 5, stage: 6 },
-  export:    { step: 6, stage: 7 },
+  editing:   { step: 5, stage: 6 },
+  preview:   { step: 6, stage: 7 },
+  export:    { step: 7, stage: 8 },
 };
 
 const stepToTab: Record<number, AppTab> = {
@@ -37,8 +39,9 @@ const stepToTab: Record<number, AppTab> = {
   2: "editor",
   3: "review",
   4: "cover",
-  5: "preview",
-  6: "export",
+  5: "editing",
+  6: "preview",
+  7: "export",
 };
 
 function computeSizeKb(text: string, images: string[]) {
@@ -105,8 +108,8 @@ export default function Home() {
     setUploadedImages(Array.isArray(p.images) ? p.images : []);
     setCoverData(p.coverData ?? null);
     setLayout(p.layout ?? null);
-    const step = Math.min(6, Math.max(1, p.currentStep ?? 1));
-    const stage = Math.min(7, Math.max(1, p.currentStage ?? 1));
+    const step = Math.min(7, Math.max(1, p.currentStep ?? 1));
+    const stage = Math.min(8, Math.max(1, p.currentStage ?? 1));
     setCurrentStep(step);
     setCurrentStage(stage);
     setActiveTab(stepToTab[step] ?? "dashboard");
@@ -380,8 +383,15 @@ export default function Home() {
     setCoverData(data);
     setCurrentStep(5);
     setCurrentStage(6);
-    setActiveTab("preview");
+    setActiveTab("editing");
     void patchProject({ coverData: data, currentStep: 5, currentStage: 6 });
+  };
+
+  const handleEditingComplete = () => {
+    setCurrentStep(6);
+    setCurrentStage(7);
+    setActiveTab("preview");
+    void patchProject({ currentStep: 6, currentStage: 7 });
   };
 
   const handleReset = () => {
@@ -392,6 +402,12 @@ export default function Home() {
     if (!currentProjectId) return "";
     return projects.find((p) => p.id === currentProjectId)?.name ?? articleTitle ?? "";
   }, [projects, currentProjectId, articleTitle]);
+
+  const isEditingStep = currentStep === 5 || activeTab === "editing";
+  const isPreviewStep = activeTab === "preview";
+  const mainContentClass = isPreviewStep
+    ? "flex-1 flex flex-col px-0 pt-6 pb-6 overflow-y-auto z-10 grid-bg relative"
+    : "flex-1 flex flex-col p-6 overflow-y-auto z-10 grid-bg relative";
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300">
@@ -405,18 +421,20 @@ export default function Home() {
       />
 
       <div className="flex-1 flex w-full relative overflow-hidden">
-        <Sidebar
-          projects={projects}
-          currentProjectId={currentProjectId}
-          isLoading={isLoadingProjects}
-          onSelectProject={handleSelectProject}
-          onCreateProject={handleCreateProject}
-          onDeleteProject={handleDeleteProject}
-          onRenameProject={handleRenameProject}
-          onSelectTemplate={handleSelectTemplate}
-        />
+        {!isPreviewStep && (
+          <Sidebar
+            projects={projects}
+            currentProjectId={currentProjectId}
+            isLoading={isLoadingProjects}
+            onSelectProject={handleSelectProject}
+            onCreateProject={handleCreateProject}
+            onDeleteProject={handleDeleteProject}
+            onRenameProject={handleRenameProject}
+            onSelectTemplate={handleSelectTemplate}
+          />
+        )}
 
-        <main className="flex-1 flex flex-col p-6 overflow-y-auto z-10 grid-bg relative">
+        <main className={`${mainContentClass} ${isEditingStep ? "ml-0" : ""}`}>
           {backendOffline && (
             <div className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:text-amber-200 dark:border-amber-800 px-4 py-3 text-xs">
               <div className="flex items-start justify-between gap-3">
@@ -454,7 +472,7 @@ export default function Home() {
             </div>
           )}
 
-          <WorkflowProgress currentStage={currentStage} />
+          <WorkflowProgress currentStage={currentStage} isEditingPage={isEditingStep} />
 
           <div className="flex-1 transition-all duration-300">
             {currentStep === 1 && (
@@ -484,6 +502,14 @@ export default function Home() {
             )}
 
             {currentStep === 5 && (
+              <Step5Editing
+                articleTitle={articleTitle}
+                uploadedImages={uploadedImages}
+                onContinue={handleEditingComplete}
+              />
+            )}
+
+            {currentStep === 6 && (
               <Step5Preview
                 articleText={articleText}
                 articleTitle={articleTitle}
@@ -493,15 +519,15 @@ export default function Home() {
                 isGeneratingLayout={isGeneratingLayout}
                 onReset={handleReset}
                 onExportComplete={() => {
-                  setCurrentStep(6);
-                  setCurrentStage(7);
+                  setCurrentStep(7);
+                  setCurrentStage(8);
                   setActiveTab("export");
-                  void patchProject({ currentStep: 6, currentStage: 7 });
+                  void patchProject({ currentStep: 7, currentStage: 8 });
                 }}
               />
             )}
 
-            {currentStep === 6 && (
+            {currentStep === 7 && (
               <Step6Export
                 articleText={articleText}
                 articleTitle={articleTitle}
@@ -509,10 +535,10 @@ export default function Home() {
                 coverData={coverData}
                 onReset={handleReset}
                 onBackToPreview={() => {
-                  setCurrentStep(5);
-                  setCurrentStage(6);
+                  setCurrentStep(6);
+                  setCurrentStage(7);
                   setActiveTab("preview");
-                  void patchProject({ currentStep: 5, currentStage: 6 });
+                  void patchProject({ currentStep: 6, currentStage: 7 });
                 }}
               />
             )}

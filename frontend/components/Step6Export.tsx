@@ -84,23 +84,24 @@ export default function Step6Export({
       <head>
         <title>${articleTitle}</title>
         <style>
-          body { font-family: 'Georgia', serif; line-height: 1.6; color: #111111; }
-          h1 { color: #f15a24; font-family: 'Arial', sans-serif; text-align: center; margin-top: 50px; font-size: 28pt; }
+          @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+          body { font-family: 'Inter', sans-serif; line-height: 1.6; color: #111111; }
+          h1 { color: #f15a24; font-family: 'Inter', sans-serif; text-align: center; margin-top: 50px; font-size: 28pt; }
           .subtitle { text-align: center; font-style: italic; color: #555555; font-size: 14pt; margin-top: 10px; }
           .author { text-align: center; font-weight: bold; margin-top: 30px; font-size: 12pt; }
           .institution { text-align: center; color: #888888; font-size: 10pt; margin-top: 5px; }
           .content { margin: 40px; }
-          h2 { color: #f15a24; font-family: 'Arial', sans-serif; font-size: 18pt; border-bottom: 1px solid #eeeeee; padding-bottom: 5px; margin-top: 30px; }
+          h2 { color: #f15a24; font-family: 'Inter', sans-serif; font-size: 18pt; border-bottom: 1px solid #eeeeee; padding-bottom: 5px; margin-top: 30px; }
           p { margin-bottom: 15px; text-align: justify; font-size: 11pt; }
           .image-container { text-align: center; margin: 30px 0; }
           img { max-width: 100%; height: auto; border: 1px solid #dddddd; padding: 5px; }
-          .caption { font-size: 9.5pt; color: #00a859; font-style: italic; text-align: center; margin-top: 5px; font-family: 'Arial', sans-serif; }
+          .caption { font-size: 9.5pt; color: #00a859; font-style: italic; text-align: center; margin-top: 5px; font-family: 'Inter', sans-serif; }
           .divider { border-top: 2px solid #f15a24; width: 100px; margin: 30px auto; }
         </style>
       </head>
       <body>
         <div style="margin-top: 80px; text-align: center; page-break-after: always;">
-          <p style="text-align: center; font-size: 9pt; color: #888888; letter-spacing: 2px; font-family: sans-serif;">SNS INSTITUTIONS PUBLIC-KEY SERIES</p>
+          <p style="text-align: center; font-size: 9pt; color: #888888; letter-spacing: 2px; font-family: 'Inter', sans-serif;">SNS INSTITUTIONS PUBLIC-KEY SERIES</p>
           <div class="divider"></div>
           <h1>${coverData?.title || articleTitle}</h1>
           <p class="subtitle">${coverData?.subtitle || "A Professional Research Compilation"}</p>
@@ -180,7 +181,8 @@ export default function Step6Export({
           <meta charset="utf-8" />
           <title>${coverData?.title || articleTitle || "SNS Presentation"}</title>
           <style>
-            body { font-family: Arial, sans-serif; background: #ffffff; color: #0f172a; }
+            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+            body { font-family: 'Inter', sans-serif; background: #ffffff; color: #0f172a; }
             .slide { width: 960px; height: 540px; padding: 56px; box-sizing: border-box; page-break-after: always; border: 1px solid #e2e8f0; }
             h1 { color: #f15a24; font-size: 42px; margin: 0 0 18px; }
             h2 { color: #00a859; font-size: 28px; margin: 0 0 20px; }

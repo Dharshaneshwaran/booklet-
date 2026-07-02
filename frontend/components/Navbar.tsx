@@ -17,7 +17,7 @@ interface NavbarProps {
   darkMode: boolean;
   setDarkMode: (val: boolean) => void;
   activeTab: string;
-  setActiveTab: (tab: "dashboard" | "editor" | "review" | "cover" | "preview" | "export") => void;
+  setActiveTab: (tab: "dashboard" | "editor" | "review" | "cover" | "editing" | "preview" | "export") => void;
   currentStep: number;
   setCurrentStep: (step: number) => void;
 }
@@ -34,8 +34,9 @@ export default function Navbar({
     { id: "editor", label: "Editor", icon: PenTool, minStep: 2 },
     { id: "review", label: "AI Review", icon: FileText, minStep: 3 },
     { id: "cover", label: "Cover Generator", icon: ImageIcon, minStep: 4 },
-    { id: "preview", label: "Preview & Layout", icon: Layout, minStep: 5 },
-    { id: "export", label: "Export", icon: Download, minStep: 6 },
+    { id: "editing", label: "Editing", icon: PenTool, minStep: 5 },
+    { id: "preview", label: "Preview & Layout", icon: Layout, minStep: 6 },
+    { id: "export", label: "Export", icon: Download, minStep: 7 },
   ];
 
   return (
@@ -67,7 +68,7 @@ export default function Navbar({
             <button
               key={tab.id}
               disabled={isLocked}
-              onClick={() => setActiveTab(tab.id as "dashboard" | "editor" | "review" | "cover" | "preview" | "export")}
+              onClick={() => setActiveTab(tab.id as "dashboard" | "editor" | "review" | "cover" | "editing" | "preview" | "export")}
               className={`relative px-4 py-2 rounded-full text-sm font-medium flex items-center gap-2 transition-all duration-300 ${
                 activeTab === tab.id
                   ? "bg-white dark:bg-slate-800 text-primary dark:text-primary shadow-sm"
