@@ -4,7 +4,7 @@ import React from "react";
 import { Check, Upload, BarChart2, CheckSquare, Lightbulb, Image, PenTool, Eye, Share2 } from "lucide-react";
 
 interface WorkflowProgressProps {
-  currentStage: number; // 1: Upload, 2: Analyze, 3: Correct, 4: Suggestions, 5: Cover, 6: Editing, 7: Preview, 8: Export
+  currentStage: number;
   isEditingPage?: boolean;
 }
 
@@ -17,53 +17,51 @@ export default function WorkflowProgress({ currentStage, isEditingPage = false }
     { id: 5, name: "Cover", icon: Image },
     { id: 6, name: "Editing", icon: PenTool },
     { id: 7, name: "Preview", icon: Eye },
-    { id: 8, name: "Export", icon: Share2 }
+    { id: 8, name: "Export", icon: Share2 },
   ];
 
   return (
-    <div className={isEditingPage ? "w-full p-0 mb-6 select-none transition-all duration-300" : "w-full glass-panel rounded-3xl p-6 mb-6 select-none transition-all duration-300"}>
-      <div className="relative flex items-center justify-between max-w-5xl mx-auto">
-        {/* Progress track background */}
-        <div className="absolute left-4 right-4 top-1/2 -translate-y-1/2 h-[2px] bg-slate-200 dark:bg-slate-800 z-0" />
-        
-        {/* Active progress track green/blue fill */}
-        <div 
-          className="absolute left-4 top-1/2 -translate-y-1/2 h-[2px] bg-gradient-to-r from-success to-primary transition-all duration-700 ease-out z-0"
-          style={{ 
-            width: `${((Math.max(1, currentStage) - 1) / (stages.length - 1)) * 100}%` 
+    <div className={`w-full mb-5 select-none transition-all duration-250 ${isEditingPage ? "p-0" : "premium-card rounded-2xl p-4"}`}>
+      <div className="overflow-x-auto overflow-y-hidden pb-1">
+      <div className="relative min-w-[760px] flex items-start justify-between max-w-5xl mx-auto px-4 pt-1">
+        <div className="absolute inset-x-8 top-5 h-[3px] rounded-full bg-slate-200 dark:bg-slate-800 z-0" />
+
+        <div
+          className="absolute left-8 top-5 h-[3px] rounded-full bg-gradient-to-r from-emerald-400 via-lime-400 to-primary transition-all duration-700 ease-out z-0"
+          style={{
+            width: `calc(${((Math.max(1, currentStage) - 1) / (stages.length - 1)) * 100}% - 64px)`,
           }}
         />
 
-        {stages.map((stage, idx) => {
+        {stages.map((stage) => {
           const StageIcon = stage.icon;
           const isCompleted = currentStage > stage.id;
           const isActive = currentStage === stage.id;
-          const isPending = currentStage < stage.id;
 
           return (
-            <div key={stage.id} className="relative z-10 flex flex-col items-center gap-2 group">
-              <div 
-                className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all duration-500 ${
-                  isCompleted 
-                    ? "bg-success border-success text-white shadow-md shadow-success/20"
+            <div key={stage.id} className="relative z-10 flex w-20 flex-col items-center gap-2 group">
+              <div
+                className={`w-9 h-9 rounded-full flex items-center justify-center border transition-all duration-500 ${
+                  isCompleted
+                    ? "bg-success border-success text-white shadow-sm shadow-success/20"
                     : isActive
-                      ? "bg-white dark:bg-slate-900 border-primary text-primary shadow-md shadow-primary/20 scale-110 animate-pulse-glow"
-                      : "bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400"
+                      ? "bg-white dark:bg-slate-900 border-primary text-primary shadow-[0_8px_20px_rgba(249,115,22,0.16)] scale-105"
+                      : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400"
                 }`}
               >
                 {isCompleted ? (
-                  <Check className="w-5 h-5 stroke-[3px] animate-float" />
+                  <Check className="w-4 h-4 stroke-[3px]" />
                 ) : (
-                  <StageIcon className="w-4 h-5" />
+                  <StageIcon className="w-3.5 h-4" />
                 )}
               </div>
-              
-              <span 
-                className={`text-xs font-semibold tracking-wide transition-all duration-300 ${
+
+              <span
+                className={`text-[10px] font-semibold tracking-wide transition-all duration-250 ${
                   isCompleted
-                    ? "text-success font-bold"
+                    ? "text-success"
                     : isActive
-                      ? "text-primary font-bold"
+                      ? "text-primary"
                       : "text-slate-400"
                 }`}
               >
@@ -72,6 +70,7 @@ export default function WorkflowProgress({ currentStage, isEditingPage = false }
             </div>
           );
         })}
+      </div>
       </div>
     </div>
   );

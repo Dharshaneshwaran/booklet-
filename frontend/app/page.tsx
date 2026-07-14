@@ -60,7 +60,6 @@ export default function Home() {
   const [currentStep, setCurrentStep] = useState(1);
   const [currentStage, setCurrentStage] = useState(1);
 
-  // Working document state (mirrors the currently loaded project)
   const [articleText, setArticleText] = useState("");
   const [articleTitle, setArticleTitle] = useState("");
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
@@ -68,7 +67,6 @@ export default function Home() {
   const [layout, setLayout] = useState<LayoutDoc | null>(null);
   const [isGeneratingLayout, setIsGeneratingLayout] = useState(false);
 
-  // Live project list from the backend
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [currentProjectId, setCurrentProjectId] = useState<string | null>(null);
   const [isLoadingProjects, setIsLoadingProjects] = useState(true);
@@ -76,14 +74,15 @@ export default function Home() {
   const [backendOffline, setBackendOffline] = useState(false);
 
   const currentProjectRef = useRef<string | null>(null);
-  currentProjectRef.current = currentProjectId;
 
-  // ---- Theme toggle ----
+  useEffect(() => {
+    currentProjectRef.current = currentProjectId;
+  }, [currentProjectId]);
+
   useEffect(() => {
     document.documentElement.classList.toggle("dark", darkMode);
   }, [darkMode]);
 
-  // ---- Initial load: fetch project list, then hydrate the most recent ----
   const refreshProjects = useCallback(async () => {
     try {
       const list = await projectsApi.list();
@@ -147,7 +146,6 @@ export default function Home() {
     })();
   }, [refreshProjects, hydrateFromProject]);
 
-  // Poll the API while offline so the UI recovers as soon as the backend starts.
   useEffect(() => {
     if (!backendOffline) return;
     const id = window.setInterval(() => {
@@ -156,14 +154,12 @@ export default function Home() {
     return () => window.clearInterval(id);
   }, [backendOffline, refreshProjects]);
 
-  // ---- Persistence helpers ----
   const patchProject = useCallback(
     async (patch: Parameters<typeof projectsApi.update>[1]) => {
       const id = currentProjectRef.current;
       if (!id) return null;
       try {
         const updated = await projectsApi.update(id, patch);
-        // Update the sidebar summary in-place
         setProjects((prev) =>
           prev.map((p) =>
             p.id === updated.id
@@ -223,7 +219,6 @@ export default function Home() {
     [],
   );
 
-  // ---- Navigation ----
   const changeTab = (tab: AppTab) => {
     setActiveTab(tab);
     setCurrentStep(tabState[tab].step);
@@ -231,7 +226,6 @@ export default function Home() {
     void patchProject({ currentStep: tabState[tab].step, currentStage: tabState[tab].stage });
   };
 
-  // ---- Sidebar handlers ----
   const handleSelectProject = useCallback(
     async (id: string) => {
       try {
@@ -315,7 +309,6 @@ export default function Home() {
     })();
   };
 
-  // ---- Wizard step handlers ----
   const handleStep1Complete = (text: string, title: string, images?: string[]) => {
     const imgs = images ?? [];
     setArticleText(text);
@@ -338,8 +331,6 @@ export default function Home() {
           name: title || "Untitled Project",
         });
       }
-      // Fire-and-forget AI layout generation. Falls back deterministically if
-      // the API key/credits aren't available, so the workflow never blocks.
       setIsGeneratingLayout(true);
       try {
         const doc = await aiApi.generateLayout({
@@ -405,12 +396,11 @@ export default function Home() {
 
   const isEditingStep = currentStep === 5 || activeTab === "editing";
   const isPreviewStep = activeTab === "preview";
-  const mainContentClass = isPreviewStep
-    ? "flex-1 flex flex-col px-0 pt-6 pb-6 overflow-y-auto z-10 grid-bg relative"
-    : "flex-1 flex flex-col p-6 overflow-y-auto z-10 grid-bg relative";
+  const isCoverStep = currentStep === 4 || activeTab === "cover";
+  const hideSidebar = isPreviewStep || isCoverStep;
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300">
+    <div className="h-full flex flex-col bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-250">
       <Navbar
         darkMode={darkMode}
         setDarkMode={setDarkMode}
@@ -420,8 +410,8 @@ export default function Home() {
         setCurrentStep={setCurrentStep}
       />
 
-      <div className="flex-1 flex w-full relative overflow-hidden">
-        {!isPreviewStep && (
+      <div className="flex-1 flex w-full min-h-0 relative">
+        {!hideSidebar && (
           <Sidebar
             projects={projects}
             currentProjectId={currentProjectId}
@@ -434,117 +424,117 @@ export default function Home() {
           />
         )}
 
-        <main className={`${mainContentClass} ${isEditingStep ? "ml-0" : ""}`}>
-          {backendOffline && (
-            <div className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:text-amber-200 dark:border-amber-800 px-4 py-3 text-xs">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex-1">
-                  <div className="font-bold flex items-center gap-2">
-                    <span className="inline-block w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-                    Backend offline
+        <main className="flex-1 flex flex-col min-w-0 overflow-y-auto bg-white dark:bg-slate-950">
+          <div className={`flex-1 max-w-full ${isCoverStep ? 'px-0 pt-4 pb-8' : 'px-6 pt-4 pb-8'}`}>
+            {backendOffline && (
+              <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:text-amber-200 dark:border-amber-800 px-4 py-3 text-xs">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex-1">
+                    <div className="font-bold flex items-center gap-2">
+                      <span className="inline-block w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                      Backend offline
+                    </div>
+                    <p className="mt-1 opacity-90">
+                      Can{"\u2019"}t reach the API at <code className="font-mono">http://localhost:3001</code>. Open a terminal and run:
+                    </p>
+                    <pre className="mt-1 bg-amber-100 dark:bg-amber-900/40 rounded-md px-2 py-1 font-mono text-[11px] inline-block">
+                      cd D:\SNS\SNS\backend &amp;&amp; npm run start:dev
+                    </pre>
+                    <p className="mt-1 opacity-80">Retrying automatically every 4 seconds{"\u2026"}</p>
                   </div>
-                  <p className="mt-1 opacity-90">
-                    Can{"\u2019"}t reach the API at <code className="font-mono">http://localhost:3001</code>. Open a terminal and run:
-                  </p>
-                  <pre className="mt-1 bg-amber-100 dark:bg-amber-900/40 rounded-md px-2 py-1 font-mono text-[11px] inline-block">
-                    cd D:\SNS\SNS\backend &amp;&amp; npm run start:dev
-                  </pre>
-                  <p className="mt-1 opacity-80">Retrying automatically every 4 seconds{"\u2026"}</p>
+                  <button
+                    onClick={() => void refreshProjects()}
+                    className="text-[10px] font-bold uppercase tracking-wider hover:underline shrink-0"
+                  >
+                    Retry now
+                  </button>
                 </div>
+              </div>
+            )}
+            {apiError && !backendOffline && (
+              <div className="mb-4 rounded-xl border border-red-300 bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-300 dark:border-red-800 px-4 py-2 text-xs flex items-center justify-between">
+                <span>API error: {apiError}</span>
                 <button
-                  onClick={() => void refreshProjects()}
-                  className="text-[10px] font-bold uppercase tracking-wider hover:underline shrink-0"
+                  onClick={() => setApiError(null)}
+                  className="text-[10px] font-bold uppercase tracking-wider hover:underline"
                 >
-                  Retry now
+                  Dismiss
                 </button>
               </div>
+            )}
+
+            <WorkflowProgress currentStage={currentStage} isEditingPage={isEditingStep} />
+
+            <div className="transition-all duration-250">
+              {currentStep === 1 && (
+                <Step1Upload
+                  projectName={currentProjectName}
+                  onAnalysisComplete={handleStep1Complete}
+                />
+              )}
+
+              {currentStep === 2 && (
+                <Step2Editor initialText={articleText} onCorrectionsFinished={handleStep2Complete} />
+              )}
+
+              {currentStep === 3 && (
+                <Step3Insights
+                  articleText={articleText}
+                  onContinue={handleStep3Complete}
+                />
+              )}
+
+              {currentStep === 4 && (
+                <Step4CoverGenerator
+                  articleTitle={articleTitle}
+                  uploadedImages={uploadedImages}
+                  onContinue={handleStep4Complete}
+                />
+              )}
+
+              {currentStep === 5 && (
+                <Step5Editing
+                  articleTitle={articleTitle}
+                  uploadedImages={uploadedImages}
+                  onContinue={handleEditingComplete}
+                />
+              )}
+
+              {currentStep === 6 && (
+                <Step5Preview
+                  articleText={articleText}
+                  articleTitle={articleTitle}
+                  coverData={coverData}
+                  uploadedImages={uploadedImages}
+                  layout={layout}
+                  isGeneratingLayout={isGeneratingLayout}
+                  onReset={handleReset}
+                  onExportComplete={() => {
+                    setCurrentStep(7);
+                    setCurrentStage(8);
+                    setActiveTab("export");
+                    void patchProject({ currentStep: 7, currentStage: 8 });
+                  }}
+                />
+              )}
+
+              {currentStep === 7 && (
+                <Step6Export
+                  articleText={articleText}
+                  articleTitle={articleTitle}
+                  uploadedImages={uploadedImages}
+                  coverData={coverData}
+                  onReset={handleReset}
+                  onBackToPreview={() => {
+                    setCurrentStep(6);
+                    setCurrentStage(7);
+                    setActiveTab("preview");
+                    void patchProject({ currentStep: 6, currentStage: 7 });
+                  }}
+                />
+              )}
             </div>
-          )}
-          {apiError && !backendOffline && (
-            <div className="mb-4 rounded-2xl border border-red-300 bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-300 dark:border-red-800 px-4 py-2 text-xs flex items-center justify-between">
-              <span>API error: {apiError}</span>
-              <button
-                onClick={() => setApiError(null)}
-                className="text-[10px] font-bold uppercase tracking-wider hover:underline"
-              >
-                Dismiss
-              </button>
-            </div>
-          )}
-
-          <WorkflowProgress currentStage={currentStage} isEditingPage={isEditingStep} />
-
-          <div className="flex-1 transition-all duration-300">
-            {currentStep === 1 && (
-              <Step1Upload
-                projectName={currentProjectName}
-                onAnalysisComplete={handleStep1Complete}
-              />
-            )}
-
-            {currentStep === 2 && (
-              <Step2Editor initialText={articleText} onCorrectionsFinished={handleStep2Complete} />
-            )}
-
-            {currentStep === 3 && (
-              <Step3Insights
-                articleText={articleText}
-                onContinue={handleStep3Complete}
-              />
-            )}
-
-            {currentStep === 4 && (
-              <Step4CoverGenerator
-                articleTitle={articleTitle}
-                uploadedImages={uploadedImages}
-                onContinue={handleStep4Complete}
-              />
-            )}
-
-            {currentStep === 5 && (
-              <Step5Editing
-                articleTitle={articleTitle}
-                uploadedImages={uploadedImages}
-                onContinue={handleEditingComplete}
-              />
-            )}
-
-            {currentStep === 6 && (
-              <Step5Preview
-                articleText={articleText}
-                articleTitle={articleTitle}
-                coverData={coverData}
-                uploadedImages={uploadedImages}
-                layout={layout}
-                isGeneratingLayout={isGeneratingLayout}
-                onReset={handleReset}
-                onExportComplete={() => {
-                  setCurrentStep(7);
-                  setCurrentStage(8);
-                  setActiveTab("export");
-                  void patchProject({ currentStep: 7, currentStage: 8 });
-                }}
-              />
-            )}
-
-            {currentStep === 7 && (
-              <Step6Export
-                articleText={articleText}
-                articleTitle={articleTitle}
-                uploadedImages={uploadedImages}
-                coverData={coverData}
-                onReset={handleReset}
-                onBackToPreview={() => {
-                  setCurrentStep(6);
-                  setCurrentStage(7);
-                  setActiveTab("preview");
-                  void patchProject({ currentStep: 6, currentStage: 7 });
-                }}
-              />
-            )}
           </div>
-
-          <div className="h-16" />
         </main>
 
         <AiCopilot articleText={articleText} setArticleText={setArticleText} />

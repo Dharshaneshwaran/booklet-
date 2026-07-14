@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  OnModuleInit,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTemplateDto, UpdateTemplateDto } from './dto/template.dto';
 
@@ -43,14 +48,23 @@ Our field tests across three metropolitan grids indicate that decentralized edge
 
 @Injectable()
 export class TemplatesService implements OnModuleInit {
+  private readonly logger = new Logger(TemplatesService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   async onModuleInit() {
     // Seed the default templates if the table is empty. This makes the first
     // run experience feel populated without hardcoding anything in the UI.
-    const count = await this.prisma.template.count();
-    if (count === 0) {
-      await this.prisma.template.createMany({ data: SEED_TEMPLATES });
+    try {
+      const count = await this.prisma.template.count();
+      if (count === 0) {
+        await this.prisma.template.createMany({ data: SEED_TEMPLATES });
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.warn(
+        `Skipping template seed because the database is unavailable: ${msg.split('\n')[0]}`,
+      );
     }
   }
 
