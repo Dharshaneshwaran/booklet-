@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  AlignCenter, AlignLeft, AlignRight, ArrowRight, Bold, Check, FileText,
+  AlignCenter, AlignLeft, AlignRight, Bold, FileText,
   Image as ImageIcon, Italic, List, ListOrdered, Palette, Plus, Redo2,
-  Save, Search, Shapes, Sparkles, Table, Type, Underline, Undo2, ZoomIn, ZoomOut,
+  Save, Search, Shapes, Sparkles, Table, Type, Underline, Undo2, ZoomIn, ZoomOut, Loader2,
 } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 
 type EditorMode = "document" | "pdf" | "image";
 type RibbonTab = "Home" | "Insert" | "Layout" | "References" | "Review" | "View";
@@ -26,19 +27,74 @@ interface PageItem {
   blocks: PageBlock[];
 }
 
+interface CoverData {
+  title?: string;
+  subtitle?: string;
+  author?: string;
+  institution?: string;
+  style?: string;
+  color?: string;
+  font?: string;
+  align?: string;
+  glow?: boolean;
+  blur?: boolean;
+  overlay?: boolean;
+  shadow?: boolean;
+  bgEnhance?: boolean;
+  bgGrad?: string;
+  customImage?: string;
+  customTextColor?: string;
+  titleFontSize?: number;
+  titleYPos?: number;
+  blurIntensity?: number;
+  overlayOpacity?: number;
+}
+
 interface Step5EditingProps {
   articleTitle: string;
   uploadedImages?: string[];
+  coverData?: CoverData | null;
   onContinue: () => void;
 }
 
 const tabs: RibbonTab[] = ["Home", "Insert", "Layout", "References", "Review", "View"];
 
-export default function Step5Editing({ articleTitle, uploadedImages = [], onContinue }: Step5EditingProps) {
+function buildCoverPage(coverData: CoverData, articleTitle: string, uploadedImages: string[]): PageItem {
+  const coverImage = coverData.customImage || uploadedImages[0] || "";
+  const coverHtml = `[COVER PAGE]
+Title: ${coverData.title || articleTitle || "Untitled"}
+Subtitle: ${coverData.subtitle || ""}
+Author: ${coverData.author || ""}
+Institution: ${coverData.institution || ""}
+Style: ${coverData.style || "magazine"} | Color: ${coverData.color || "blue"} | Font: ${coverData.font || "elegant"}
+${coverImage ? `Cover Image: embedded` : "No cover image"}`;
+
+  return {
+    id: 1,
+    title: "Cover Page",
+    content: coverHtml,
+    hasHeader: false,
+    hasFooter: false,
+    hasPageNumber: false,
+    blocks: coverImage
+      ? [{ id: "cover-image-block", type: "image" as const, label: "Cover artwork" }]
+      : [],
+  };
+}
+
+export default function Step5Editing({ articleTitle, uploadedImages = [], coverData, onContinue }: Step5EditingProps) {
   const [mode, setMode] = useState<EditorMode>("document");
-  const [pages, setPages] = useState<PageItem[]>([
-    { id: 1, title: "Page 1", content: "Start typing here to edit your document like Microsoft Word. This space is intentionally clean, focused, and ready for polished writing.", hasHeader: false, hasFooter: false, hasPageNumber: false, blocks: [] },
-  ]);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+  const hasInitialized = useRef(false);
+  const [pages, setPages] = useState<PageItem[]>(() => {
+    if (coverData) {
+      hasInitialized.current = true;
+      return [buildCoverPage(coverData, articleTitle, uploadedImages)];
+    }
+    return [
+      { id: 1, title: "Page 1", content: "Start typing here to edit your document like Microsoft Word. This space is intentionally clean, focused, and ready for polished writing.", hasHeader: false, hasFooter: false, hasPageNumber: false, blocks: [] },
+    ];
+  });
   const [selectedPageId, setSelectedPageId] = useState(1);
   const [activeTab, setActiveTab] = useState<RibbonTab>("Home");
   const [zoom, setZoom] = useState(100);
@@ -51,6 +107,23 @@ export default function Step5Editing({ articleTitle, uploadedImages = [], onCont
   useEffect(() => {
     if (uploadedImages.length > 0) setMode("image");
   }, [uploadedImages]);
+
+  useEffect(() => {
+    if (coverData && hasInitialized.current) {
+      setIsTransitioning(true);
+      const timer = setTimeout(() => {
+        setPages((prev) => {
+          const cover = buildCoverPage(coverData, articleTitle, uploadedImages);
+          const rest = prev.filter((p) => p.id !== 1);
+          return [cover, ...rest];
+        });
+        setSelectedPageId(1);
+        setIsTransitioning(false);
+      }, 600);
+      return () => clearTimeout(timer);
+    }
+    hasInitialized.current = true;
+  }, [coverData, articleTitle, uploadedImages]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const selectedPage = useMemo(() => pages.find((page) => page.id === selectedPageId) ?? pages[0], [pages, selectedPageId]);
@@ -161,15 +234,73 @@ export default function Step5Editing({ articleTitle, uploadedImages = [], onCont
             <button onClick={addPage} className="rounded-lg p-1.5 text-slate-600 transition hover:text-primary"><Plus className="h-4 w-4" /></button>
           </div>
 
+          <AnimatePresence>
+            {isTransitioning && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-50 flex items-center justify-center bg-white/70 backdrop-blur-sm"
+              >
+                <div className="flex flex-col items-center gap-3">
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                  <span className="typo-small font-semibold text-slate-500">Loading cover into editor...</span>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           <div className="mx-auto flex flex-col items-center gap-8 px-2 py-3" style={{ transform: `scale(${zoom / 100})`, transformOrigin: "top center" }}>
-            {pages.map((page, index) => (
-              <div key={page.id} className="w-[816px] max-w-full border border-slate-300 bg-white p-4 dark:border-slate-700 dark:bg-slate-950">
-                <div className="mb-2 flex items-center justify-between typo-section-title text-slate-400">
-                  <span>{page.title}</span>
-                  <span>Page {index + 1}</span>
+            {pages.map((page, index) => {
+              const isCoverPage = coverData && page.id === 1;
+              return (
+              <div key={page.id} className={`w-[816px] max-w-full border ${isCoverPage ? 'border-primary/20' : 'border-slate-300'} bg-white p-4 dark:border-slate-700 dark:bg-slate-950`}>
+                <div className="mb-2 flex items-center justify-between">
+                  <span className={`typo-section-title ${isCoverPage ? 'text-primary' : 'text-slate-400'}`}>
+                    {isCoverPage && <ImageIcon className="inline-block h-3.5 w-3.5 mr-1" />}
+                    {page.title}
+                  </span>
+                  <span className="typo-section-title text-slate-400">Page {index + 1}</span>
                 </div>
 
                 <div className="relative border border-slate-200 bg-white dark:border-slate-800">
+                  {isCoverPage ? (
+                    <div className="relative p-8" style={{ minHeight: "1056px" }}>
+                      <div className="absolute inset-0 bg-gradient-to-br from-orange-50/30 via-amber-50/20 to-white pointer-events-none" />
+                      <div className="relative z-10 flex flex-col items-center justify-center h-full min-h-[960px]">
+                        {coverData?.customImage ? (
+                          <div className="relative w-full max-w-md aspect-[3/4] rounded-xl overflow-hidden shadow-lg border border-slate-200">
+                            <img src={coverData.customImage} alt="Cover" className="absolute inset-0 w-full h-full object-cover" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+                            <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
+                              <h1 className="typo-h2 font-bold leading-tight" style={{ color: coverData.customTextColor || '#ffffff' }}>{coverData.title || articleTitle}</h1>
+                              {coverData.subtitle && <p className="typo-body-sm mt-2 text-white/80">{coverData.subtitle}</p>}
+                              <div className="flex items-center justify-between mt-4 text-[11px] text-white/60 font-mono uppercase">
+                                <span>{coverData.author}</span>
+                                <span>{coverData.institution}</span>
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex flex-col items-center gap-4 text-center max-w-md">
+                            <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center">
+                              <ImageIcon className="h-8 w-8 text-primary/60" />
+                            </div>
+                            <h2 className="typo-h3 text-slate-800">{coverData?.title || articleTitle || "Magazine Cover"}</h2>
+                            {coverData?.subtitle && <p className="typo-body-sm text-slate-500">{coverData.subtitle}</p>}
+                            <div className="flex gap-4 text-[11px] text-slate-400 font-mono uppercase">
+                              <span>{coverData?.author || "Author"}</span>
+                              <span>{coverData?.institution || "Publication"}</span>
+                            </div>
+                            <div className="mt-4 px-4 py-2 rounded-full bg-primary/10 text-primary typo-caption font-bold uppercase tracking-wider">
+                              Cover Page
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <React.Fragment>
                   {showRuler && (
                     <div className="flex h-6 items-center border-b border-slate-200 px-3 typo-caption text-slate-400 dark:border-slate-800">
                       Ruler
@@ -244,8 +375,8 @@ export default function Step5Editing({ articleTitle, uploadedImages = [], onCont
                       {page.hasPageNumber && <div className="mt-4 text-right typo-section-title text-slate-400">Page {index + 1}</div>}
                     </div>
                   </div>
+                    </React.Fragment>
                 </div>
-              </div>
             ))}
           </div>
         </div>

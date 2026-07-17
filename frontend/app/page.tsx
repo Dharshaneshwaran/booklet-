@@ -496,6 +496,7 @@ export default function Home() {
                 <Step5Editing
                   articleTitle={articleTitle}
                   uploadedImages={uploadedImages}
+                  coverData={coverData}
                   onContinue={handleEditingComplete}
                 />
               )}
