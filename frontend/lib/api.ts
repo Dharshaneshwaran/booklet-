@@ -2,7 +2,7 @@
 // Every dashboard action goes through here so we can wire real persistence.
 
 export const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+  process.env.NEXT_PUBLIC_API_URL ?? "/api";
 
 // ------------------------ Cover / Project shapes ------------------------
 
